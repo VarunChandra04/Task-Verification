@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Task_Verification Submission Report</title>
+  <style>
+    body {
+      font-family: 'Calibri', 'Arial', sans-serif;
+      line-height: 1.6;
+      color: #333333;
+      margin: 40px;
+      background-color: #ffffff;
+    }
+    h1 {
+      color: #2F5597;
+      font-size: 26px;
+      border-bottom: 2px solid #2F5597;
+      padding-bottom: 8px;
+      margin-bottom: 20px;
+    }
+    h2 {
+      color: #2F5597;
+      font-size: 18px;
+      margin-top: 30px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #D3D3D3;
+      padding-bottom: 4px;
+    }
+    h3 {
+      color: #41719C;
+      font-size: 14px;
+      margin-top: 20px;
+      margin-bottom: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+      margin-bottom: 20px;
+    }
+    th, td {
+      border: 1px solid #D3D3D3;
+      padding: 10px;
+      text-align: left;
+      font-size: 13px;
+    }
+    th {
+      background-color: #F2F2F2;
+      font-weight: bold;
+      color: #2F5597;
+    }
+    code {
+      font-family: 'Consolas', 'Courier New', monospace;
+      background-color: #F8F9FA;
+      padding: 2px 4px;
+      border-radius: 4px;
+      font-size: 12px;
+      border: 1px solid #E1E4E6;
+    }
+    pre {
+      font-family: 'Consolas', 'Courier New', monospace;
+      background-color: #F8F9FA;
+      padding: 15px;
+      border-radius: 6px;
+      font-size: 12px;
+      border: 1px solid #E1E4E6;
+      white-space: pre-wrap;
+      margin-top: 10px;
+      margin-bottom: 15px;
+    }
+    ul, ol {
+      margin-bottom: 15px;
+      padding-left: 20px;
+      font-size: 14px;
+    }
+    li {
+      margin-bottom: 6px;
+    }
+    .meta-box {
+      background-color: #F2F4F7;
+      border-left: 4px solid #2F5597;
+      padding: 15px;
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+    .meta-row {
+      margin-bottom: 8px;
+    }
+    .meta-label {
+      font-weight: bold;
+      color: #2F5597;
+      display: inline-block;
+      width: 150px;
+    }
+    .highlight {
+      font-weight: bold;
+      color: #2563EB;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Task_Verification Placement Assignment Submission Report</h1>
+
+  <div class="meta-box">
+    <div class="meta-row"><span class="meta-label">Project Name:</span> TeamFlow Collaborative Engineering Workspace</div>
+    <div class="meta-row"><span class="meta-label">Date:</span> July 7, 2026</div>
+    <div class="meta-row"><span class="meta-label">Candidate Name:</span> Varun Chandra</div>
+    <div class="meta-row"><span class="meta-label">GitHub Repository:</span> <a href="https://github.com/VarunChandra04/Task-Verification" target="_blank">https://github.com/VarunChandra04/Task-Verification</a></div>
+    <div class="meta-row"><span class="meta-label">Submission Contact:</span> careers@8thelement.ai</div>
+  </div>
+
+  <h2>1. Project Overview</h2>
+  <p><strong>TeamFlow</strong> is a full-stack project coordination and Root Cause Analysis (RCA) platform designed specifically for software engineering teams. The application coordinates everyday work planning with incident post-mortems in one unified space.</p>
+  <p>It features synchronized Kanban, Calendar, and List views, task dependencies tracking with circular loop checks, commenter <code>@mentions</code> with autocomplete suggestions, file attachments, and a mandatory reviewer sign-off workflow for resolving RCAs.</p>
+
+  <h2>2. Architectural & Design Decisions</h2>
+  
+  <h3>2.1 Technology Stack Choice</h3>
+  <ul>
+    <li><strong>Frontend</strong>: React (Vite) + Vanilla CSS (HSL variables for reload-free theme toggling).</li>
+    <li><strong>Backend</strong>: Node.js + Express (serving REST APIs and uploading static attachments via <code>multer</code>).</li>
+    <li><strong>Database</strong>: SQLite (file-based database) which keeps the project <strong>completely self-contained</strong> and runnable with zero external database server setup.</li>
+  </ul>
+
+  <h3>2.2 Enforced Business Rules & Data Integrity</h3>
+  <ul>
+    <li><strong>Task Status Progression</strong>: Moving a task to <code>Done</code> triggers a query for unfinished blockers. If another task blocks it and is not <code>Done</code>, the update is blocked with a <code>400 Bad Request</code>.</li>
+    <li><strong>Circular Dependency Detection</strong>: A Graph BFS check on task linkage blocks circular dependencies (e.g., preventing Task A from blocking Task B, if B already blocks A).</li>
+    <li><strong>RCA Sign-off Lock</strong>: Changing an RCA status to <code>resolved</code> verifies that every assigned reviewer has submitted a review with <code>decision = 'approved'</code>. Any rejection or pending review blocks resolution.</li>
+  </ul>
+
+  <h3>2.3 Single-Pipeline Event Notifications</h3>
+  <ul>
+    <li><strong>Duplicate Suppression</strong>: A hash (<code>userId:title:message</code>) is computed for every alert. Identical hashes within 5 seconds are suppressed to prevent spam.</li>
+    <li><strong>Opt-Out Preferences</strong>: If a user selects "Mute Emails", the database logs the alert for the in-app bell but updates the email status to <code>opted_out</code>.</li>
+    <li><strong>Mailbox Simulator</strong>: A debugging mailbox view is built directly into the UI to verify that the notification system correctly handles email alerts and opt-outs.</li>
+  </ul>
+
+  <h2>3. Database Schema Design</h2>
+  <p>The persistent storage layer uses <strong>SQLite</strong> (file stored under <code>server/teamflow.db</code>). The database schema consists of the following tables:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Table</th>
+        <th>Purpose</th>
+        <th>Columns & Key Constraints</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>users</code></td>
+        <td>Stores team member records</td>
+        <td><code>id</code> (PK), <code>name</code>, <code>email</code> (UNIQUE), <code>role</code>, <code>avatar_url</code>, <code>email_opt_out</code>, <code>theme_preference</code></td>
+      </tr>
+      <tr>
+        <td><code>projects</code></td>
+        <td>Container for tasks</td>
+        <td><code>id</code> (PK), <code>name</code>, <code>description</code>, <code>theme_color</code>, <code>view_preference</code></td>
+      </tr>
+      <tr>
+        <td><code>project_members</code></td>
+        <td>Joins users to projects</td>
+        <td><code>project_id</code> (FK), <code>user_id</code> (FK) -> Primary Key (<code>project_id</code>, <code>user_id</code>)</td>
+      </tr>
+      <tr>
+        <td><code>tasks</code></td>
+        <td>Units of work</td>
+        <td><code>id</code> (PK), <code>project_id</code> (FK), <code>title</code>, <code>description</code>, <code>status</code>, <code>priority</code>, <code>assignee_id</code> (FK), <code>due_date</code>, <code>parent_task_id</code> (FK)</td>
+      </tr>
+      <tr>
+        <td><code>task_relations</code></td>
+        <td>Stores blocker relations</td>
+        <td><code>id</code> (PK), <code>task_id</code> (FK), <code>blocked_by_id</code> (FK) -> UNIQUE (<code>task_id</code>, <code>blocked_by_id</code>)</td>
+      </tr>
+      <tr>
+        <td><code>attachments</code></td>
+        <td>References uploaded files</td>
+        <td><code>id</code> (PK), <code>task_id</code> (FK), <code>rca_id</code> (FK), <code>filename</code>, <code>file_path</code>, <code>file_size</code>, <code>mime_type</code>, <code>uploaded_by</code> (FK)</td>
+      </tr>
+      <tr>
+        <td><code>rcas</code></td>
+        <td>Investigation records</td>
+        <td><code>id</code> (PK), <code>task_id</code> (FK, UNIQUE), <code>project_id</code> (FK), <code>title</code>, <code>severity</code>, <code>status</code>, <code>creator_id</code> (FK), <code>assigned_reviewers</code> (TEXT)</td>
+      </tr>
+      <tr>
+        <td><code>rca_sections</code></td>
+        <td>Structured RCA text inputs</td>
+        <td><code>id</code> (PK), <code>rca_id</code> (FK), <code>section_type</code>, <code>content</code></td>
+      </tr>
+      <tr>
+        <td><code>reviews</code></td>
+        <td>Reviewer decisions</td>
+        <td><code>id</code> (PK), <code>rca_id</code> (FK), <code>reviewer_id` (FK), <code>decision</code>, <code>comment</code></td>
+      </tr>
+      <tr>
+        <td><code>comments</code></td>
+        <td>Discussions on tasks/RCAs</td>
+        <td><code>id</code> (PK), <code>task_id</code> (FK), <code>rca_id</code> (FK), <code>user_id</code> (FK), <code>content</code></td>
+      </tr>
+      <tr>
+        <td><code>notifications</code></td>
+        <td>Delivery alerts records</td>
+        <td><code>id</code> (PK), <code>user_id</code> (FK), <code>title</code>, <code>message</code>, <code>type</code>, <code>link</code>, <code>is_read</code>, <code>is_email</code>, <code>email_status</code>, <code>hash</code> (UNIQUE)</td>
+      </tr>
+      <tr>
+        <td><code>activity_logs</code></td>
+        <td>Audit record of state shifts</td>
+        <td><code>id</code> (PK), <code>project_id</code> (FK), <code>user_id</code> (FK), <code>entity_type</code>, <code>entity_id</code>, <code>action</code>, <code>details</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>4. How to Run the App</h2>
+  
+  <h3>4.1 Running the Server & Client Concurrently</h3>
+  <ol>
+    <li>Install dependencies:
+      <pre>npm install</pre>
+    </li>
+    <li>Start the Express server and Vite development environment:
+      <pre>npm run dev</pre>
+    </li>
+    <li>Open <strong>http://localhost:5173</strong> in your web browser.</li>
+  </ol>
+
+  <h3>4.2 Running the Test Suite</h3>
+  <p>Verify the backend rules (dependencies, loops, notifications throttle, and reviews check):</p>
+  <pre>node server/test.js</pre>
+
+  <h2>5. Demonstration Video Walkthrough Script (3–5 Minutes)</h2>
+  <p>You can record your screen showing the website at <code>http://localhost:5173/</code> while reading this script:</p>
+  
+  <ul>
+    <li><strong>0:00 - 0:45 | Intro & Dashboard (Analytics)</strong>
+      <br><em>Show</em>: Click "Analytics Dashboard" in the left sidebar.
+      <br><em>Say</em>: <em>"Hello. Today I am demonstrating TeamFlow, a collaborative project management and incident post-mortem investigation platform built for engineering teams. I'm starting on the Analytics Dashboard. Here, project leads can view the real-time completion rate of tasks, a calculated project health score, and an assignee workload capacity chart showing active tasks per member. We also track incident post-mortems (RCAs) by severity and review status."</em>
+    </li>
+    <li><strong>0:45 - 1:30 | Project Workspace (Kanban, Calendar, List)</strong>
+      <br><em>Show</em>: Click "Project Workspace" in the sidebar. Toggle between the Kanban, Calendar, and List view buttons in the top-right. Click "Export CSV".
+      <br><em>Say</em>: <em>"Moving to the Project Workspace, TeamFlow supports three synchronized views: a Kanban board, a Calendar grid, and a sortable List view. By clicking the 'Export CSV' button, we can instantly download a spreadsheet containing the filtered list of tasks. View preferences persist per project."</em>
+    </li>
+    <li><strong>1:30 - 2:15 | Task Dependencies & Warnings</strong>
+      <br><em>Show</em>: Drag a card to the Done column on the Kanban board (make sure it's blocked by another task to trigger the error pop-up). Open the card details and show the warning banners.
+      <br><em>Say</em>: <em>"TeamFlow enforces strict business rules. If I try to drag a task to 'Done' that is blocked by an unfinished dependency, the platform blocks the transition. Open details reveal warning banners alerting the team about schedule conflicts (if Task A blocks B but is due after B) or if an assignee is overloaded with more than 3 active tasks. We also prevent circular dependency loops using a backend traversal check."</em>
+    </li>
+    <li><strong>2:15 - 3:00 | Discussion with @Mentions & Attachments</strong>
+      <br><em>Show</em>: Click the comment area on a task, type @ to show the autocomplete dropdown list of members, and post a comment.
+      <br><em>Say</em>: <em>"Collaboration is built-in. Under task details, we can attach project files and hold discussions. When writing comments, typing the '@' symbol triggers a dropdown list of team members. Selecting a member dispatches an instant alert."</em>
+    </li>
+    <li><strong>3:00 - 3:45 | Incident RCA & Reviewer Sign-Offs</strong>
+      <br><em>Show</em>: Open a completed task details drawer and click "Post-Mortem RCA". Try setting status to Resolved with pending/rejected reviews to show the blocker. Approve the review and resolve it.
+      <br><em>Say</em>: <em>"Finally, when critical tasks complete, teams write Root Cause Analyses (RCAs). The RCA captures timeline sections and preventive measures. To ensure accountability, we have a mandatory sign-off workflow. An RCA cannot be set to 'Resolved' and closed unless all assigned reviewers have submitted an 'Approved' decision with comments. Rejections or pending reviews block closure."</em>
+    </li>
+    <li><strong>3:45 - 4:15 | Mailbox Simulator & Conclusion</strong>
+      <br><em>Show</em>: Click the Mail/Envelope icon in the top-right to open the simulated mailbox.
+      <br><em>Say</em>: <em>"In the top right, we have a Mailbox Simulator that captures outgoing email alerts, proving that our email dispatch pipeline successfully suppresses duplicate alerts and respects user opt-out preferences. Thank you, this concludes the TeamFlow overview."</em>
+    </li>
+  </ul>
+
+</body>
+</html>
